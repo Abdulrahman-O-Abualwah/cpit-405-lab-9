@@ -26,7 +26,7 @@ export default function App() {
               />
             }
           />
-          <Route path="/recipe/:id" element={<RecipeDetails />} />
+          <Route path="/recipe/:source/:id" element={<RecipeDetails />} />
         </Routes>
       </main>
     </div>

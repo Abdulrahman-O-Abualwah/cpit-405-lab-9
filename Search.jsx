@@ -1,33 +1,44 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { API_BASE, getApiKey } from "./config.js";
+import { API_BASE, MEALDB_BASE, getApiKey } from "./config.js";
 
 export default function Search({ query, setQuery, recipes, setRecipes }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [keyInput, setKeyInput] = useState("");
+  const [hasKey, setHasKey] = useState(Boolean(getApiKey()));
 
   // fetch called from an event handler (user submits the search form)
   async function handleSearch(event) {
     event.preventDefault();
-    const apiKey = getApiKey();
-    if (!apiKey) {
-      setError("Add your Spoonacular API key first (API key settings below).");
+    if (!query.trim()) {
+      setError("Type something to search for, e.g. pasta.");
       return;
     }
-    if (!query.trim()) return;
 
     setLoading(true);
     setError("");
     try {
-      const url = `${API_BASE}/recipes/complexSearch?query=${encodeURIComponent(
-        query
-      )}&number=12&apiKey=${apiKey}`;
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`Request failed (${response.status})`);
-      const data = await response.json();
-      setRecipes(data.results);
-      if (data.results.length === 0) setError("No recipes found.");
+      const apiKey = getApiKey();
+      let results;
+
+      if (apiKey) {
+        // Spoonacular: recipes/complexSearch
+        const url = `${API_BASE}/recipes/complexSearch?query=${encodeURIComponent(query)}&number=12&apiKey=${apiKey}`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Request failed (${response.status})`);
+        const data = await response.json();
+        results = data.results.map((r) => ({ id: r.id, title: r.title, image: r.image, source: "spoonacular" }));
+      } else {
+        // Demo mode without a key: TheMealDB search
+        const response = await fetch(`${MEALDB_BASE}/search.php?s=${encodeURIComponent(query)}`);
+        if (!response.ok) throw new Error(`Request failed (${response.status})`);
+        const data = await response.json();
+        results = (data.meals || []).map((m) => ({ id: m.idMeal, title: m.strMeal, image: m.strMealThumb, source: "mealdb" }));
+      }
+
+      setRecipes(results);
+      if (results.length === 0) setError("No recipes found.");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -39,6 +50,7 @@ export default function Search({ query, setQuery, recipes, setRecipes }) {
     if (keyInput.trim()) {
       localStorage.setItem("spoonacularKey", keyInput.trim());
       setKeyInput("");
+      setHasKey(true);
       setError("");
     }
   }
@@ -46,7 +58,9 @@ export default function Search({ query, setQuery, recipes, setRecipes }) {
   return (
     <section>
       <form className="search-form" onSubmit={handleSearch}>
+        <label htmlFor="query" className="visually-hidden">Search recipes</label>
         <input
+          id="query"
           type="text"
           placeholder="Search recipes, e.g. pasta"
           value={query}
@@ -56,6 +70,12 @@ export default function Search({ query, setQuery, recipes, setRecipes }) {
           {loading ? "Searching…" : "Search"}
         </button>
       </form>
+
+      <p className="source-note">
+        {hasKey
+          ? "Using the Spoonacular API."
+          : "Demo mode: no Spoonacular key set, so results come from TheMealDB. Add a key below to use Spoonacular."}
+      </p>
 
       <details className="key-box">
         <summary>API key settings</summary>
@@ -73,7 +93,7 @@ export default function Search({ query, setQuery, recipes, setRecipes }) {
 
       <div className="grid">
         {recipes.map((recipe) => (
-          <Link to={`/recipe/${recipe.id}`} key={recipe.id} className="card">
+          <Link to={`/recipe/${recipe.source}/${recipe.id}`} key={recipe.id} className="card">
             <img src={recipe.image} alt={recipe.title} />
             <h3>{recipe.title}</h3>
           </Link>

@@ -8,3 +8,7 @@ export function getApiKey() {
 }
 
 export const API_BASE = "https://api.spoonacular.com";
+
+// Used only when no Spoonacular key is set, so the app still works in a demo.
+// TheMealDB's free test key "1" needs no sign-up.
+export const MEALDB_BASE = "https://www.themealdb.com/api/json/v1/1";

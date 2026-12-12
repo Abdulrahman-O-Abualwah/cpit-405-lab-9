@@ -92,3 +92,13 @@ button:disabled { opacity: 0.6; }
 
 .details .meta { color: #6b6b6b; }
 .details li { margin-bottom: 6px; line-height: 1.5; }
+
+.source-note { font-size: 13px; color: #6b6b6b; margin: 8px 0 0; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
